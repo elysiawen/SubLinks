@@ -109,6 +109,7 @@ export default class PostgresDatabase implements IDatabase {
                     ip VARCHAR(45),
                     ua TEXT,
                     device_info VARCHAR(255),
+                    client_id VARCHAR(255),
                     login_method VARCHAR(50),
                     created_at BIGINT NOT NULL,
                     expires_at BIGINT NOT NULL,
@@ -287,10 +288,12 @@ export default class PostgresDatabase implements IDatabase {
             await safeQuery(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS ip_location VARCHAR(255)`);
             await safeQuery(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS isp VARCHAR(255)`);
             await safeQuery(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS login_method VARCHAR(50)`);
+            await safeQuery(`ALTER TABLE sessions ADD COLUMN IF NOT EXISTS client_id VARCHAR(255)`);
 
             await safeQuery(`ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS ip_location VARCHAR(255)`);
             await safeQuery(`ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS isp VARCHAR(255)`);
             await safeQuery(`ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS login_method VARCHAR(50)`);
+            await safeQuery(`ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS client_id VARCHAR(255)`);
 
             await safeQuery(`ALTER TABLE api_access_logs ADD COLUMN IF NOT EXISTS user_id UUID`);
             await safeQuery(`ALTER TABLE web_access_logs ADD COLUMN IF NOT EXISTS user_id UUID`);
@@ -505,8 +508,8 @@ export default class PostgresDatabase implements IDatabase {
         }
 
         await this.pool.query(
-            `INSERT INTO sessions (session_id, user_id, role, token_version, nickname, avatar, ip, ip_location, isp, ua, device_info, last_active, created_at, expires_at, login_method)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+            `INSERT INTO sessions (session_id, user_id, role, token_version, nickname, avatar, ip, ip_location, isp, ua, device_info, client_id, last_active, created_at, expires_at, login_method)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
              ON CONFLICT (session_id) DO UPDATE SET
                  user_id = EXCLUDED.user_id,
                  role = EXCLUDED.role,
@@ -518,13 +521,14 @@ export default class PostgresDatabase implements IDatabase {
                  isp = EXCLUDED.isp,
                  ua = EXCLUDED.ua,
                  device_info = EXCLUDED.device_info,
+                 client_id = EXCLUDED.client_id,
                  last_active = EXCLUDED.last_active,
                  created_at = EXCLUDED.created_at,
                  expires_at = EXCLUDED.expires_at,
                  login_method = EXCLUDED.login_method`,
             [
                 sessionId, data.userId, data.role, data.tokenVersion || '', data.nickname, data.avatar,
-                data.ip, location, isp, data.ua, data.deviceInfo, data.lastActive || createdAt, createdAt, expiresAt, data.loginMethod
+                data.ip, location, isp, data.ua, data.deviceInfo, data.clientId, data.lastActive || createdAt, createdAt, expiresAt, data.loginMethod
             ]
         );
     }
@@ -582,6 +586,7 @@ export default class PostgresDatabase implements IDatabase {
                 isp: row.isp,
                 ua: row.ua,
                 deviceInfo: row.device_info,
+                clientId: row.client_id,
                 lastActive: parseInt(row.last_active || '0'),
                 loginMethod: row.login_method,
             };
@@ -652,6 +657,7 @@ export default class PostgresDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             lastActive: Number(row.last_active),
             loginMethod: row.login_method
         }));
@@ -697,6 +703,7 @@ export default class PostgresDatabase implements IDatabase {
                 isp: row.isp,
                 ua: row.ua,
                 deviceInfo: row.device_info,
+                clientId: row.client_id,
                 lastActive: parseInt(row.last_active || '0'),
                 loginMethod: row.login_method
             })),
@@ -741,6 +748,7 @@ export default class PostgresDatabase implements IDatabase {
                 isp: row.isp,
                 ua: row.ua,
                 deviceInfo: row.device_info,
+                clientId: row.client_id,
                 loginMethod: row.login_method || undefined,
                 createdAt: parseInt(row.created_at),
                 expiresAt: parseInt(row.expires_at),
@@ -769,11 +777,11 @@ export default class PostgresDatabase implements IDatabase {
         }
 
         await this.pool.query(
-            `INSERT INTO refresh_tokens (id, user_id, token, ip, ip_location, isp, ua, device_info, login_method, created_at, expires_at, last_active)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+            `INSERT INTO refresh_tokens (id, user_id, token, ip, ip_location, isp, ua, device_info, client_id, login_method, created_at, expires_at, last_active)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
             [
                 token.id, token.userId, token.token,
-                token.ip, location, isp, token.ua, token.deviceInfo, token.loginMethod || null,
+                token.ip, location, isp, token.ua, token.deviceInfo, token.clientId, token.loginMethod || null,
                 token.createdAt, token.expiresAt, token.lastActive
             ]
         );
@@ -827,6 +835,7 @@ export default class PostgresDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             loginMethod: row.login_method || undefined,
             createdAt: parseInt(row.created_at),
             expiresAt: parseInt(row.expires_at),
@@ -877,6 +886,7 @@ export default class PostgresDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             loginMethod: row.login_method || undefined,
             createdAt: parseInt(row.created_at),
             expiresAt: parseInt(row.expires_at),

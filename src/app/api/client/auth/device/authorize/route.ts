@@ -20,7 +20,7 @@ const MAX_DEVICE_CODES_PER_IP = 5; // max concurrent pending device codes per IP
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json().catch(() => ({}));
-        const { deviceInfo: clientDeviceInfo } = body;
+        const { deviceInfo: clientDeviceInfo, clientId } = body;
 
         // Capture client app's IP and UA from the request headers
         const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
                 clientIp,
                 clientUa,
                 clientDeviceInfo: clientDeviceInfo || clientUa,
+                clientId,
             });
             await db.setCache(`device:${deviceCode}`, payload, DEVICE_CODE_TTL);
 
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
             clientIp,
             clientUa,
             clientDeviceInfo: clientDeviceInfo || clientUa,
+            clientId,
         });
         await db.setCache(`device:${deviceCode}`, payload, DEVICE_CODE_TTL);
 

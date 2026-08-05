@@ -42,6 +42,7 @@ export interface Session {
     isp?: string;        // ISP Name
     ua?: string;         // User Agent
     deviceInfo?: string; // Parsed device info
+    clientId?: string;   // Client-side device unique ID (for browser/device login)
     lastActive?: number; // Last active timestamp
     loginMethod?: 'password' | 'qr' | 'passkey' | 'oauth' | 'device'; // Login method
 }
@@ -56,6 +57,7 @@ export interface RefreshToken {
     isp?: string;        // ISP Name
     ua?: string;
     deviceInfo?: string; // e.g., "Chrome on Windows"
+    clientId?: string;   // Client-side device unique ID
     loginMethod?: string; // e.g., "password", "device"
     createdAt: number;
     expiresAt: number;

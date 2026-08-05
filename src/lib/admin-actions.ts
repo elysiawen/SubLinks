@@ -36,6 +36,7 @@ export async function getAllSessionsList(page: number = 1, limit: number = 20, s
         isp: s.isp,
         ua: s.ua || 'unknown',
         deviceInfo: s.deviceInfo || 'Web Browser',
+        clientId: s.clientId,
         lastActive: s.lastActive || 0,
         current: s.sessionId === currentSessionId,
         loginMethod: s.loginMethod
@@ -53,6 +54,7 @@ export async function getAllSessionsList(page: number = 1, limit: number = 20, s
         isp: s.isp,
         ua: s.ua || 'unknown',
         deviceInfo: s.deviceInfo || 'Client App',
+        clientId: s.clientId,
         loginMethod: s.loginMethod,
         lastActive: s.lastActive || s.createdAt,
         current: false

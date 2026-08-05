@@ -182,6 +182,7 @@
         "forceOffline": "強制下線",
         "protectedSession": "受保護的當前會話",
         "fullUA": "完整 User Agent",
+        "deviceId": "裝置ID",
         "securityTip": "安全防護提示",
         "securityTipDesc": "系統會即時監控登入狀態。如果您在列表中發現非本人操作的裝置或異常 IP 位置，請先點擊「強制下線」，並立即變更您的登入密碼。",
         "password": "密碼",

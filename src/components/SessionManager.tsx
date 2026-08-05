@@ -34,6 +34,7 @@ export interface UnifiedSessionItem {
     isp?: string;
     ua: string;
     deviceInfo?: string; // Parsed device info
+    clientId?: string;   // Client-side device unique ID
     lastActive: number;
     current?: boolean;
     loginMethod?: 'password' | 'qr' | 'passkey' | 'device' | 'oauth';
@@ -300,7 +301,17 @@ export default function SessionManager({
                                                 </div>
                                             )}
                                             <h4 className="font-bold text-text-primary text-lg tracking-tight break-all sm:break-normal whitespace-normal sm:whitespace-nowrap leading-snug">
-                                                {session.deviceInfo && session.deviceInfo !== session.ua ? session.deviceInfo : resolveUAName(info)}
+                                                <span className={session.clientId ? 'group/device relative cursor-help' : ''}>
+                                                    {session.deviceInfo && session.deviceInfo !== session.ua 
+                                                        ? session.deviceInfo 
+                                                        : resolveUAName(info)}
+                                                    {session.clientId && (
+                                                        <div className="absolute bottom-full left-0 mb-2 invisible group-hover/device:visible bg-card text-card-foreground text-[10px] p-3 rounded-xl w-72 break-all shadow-2xl z-30 border border-border-strong whitespace-normal leading-relaxed">
+                                                            <div className="font-bold text-text-quaternary mb-1 border-b border-border-strong pb-1">{t('session.deviceId')}</div>
+                                                            {session.clientId}
+                                                        </div>
+                                                    )}
+                                                </span>
                                             </h4>
                                             {isCurrent && (
                                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold bg-green-500 text-white dark:bg-green-500/20 dark:text-green-400 rounded-full whitespace-nowrap">

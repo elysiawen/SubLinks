@@ -21,7 +21,8 @@ export async function createClientTokensForUser(
     ip: string,
     ua: string,
     deviceInfo?: string,
-    loginMethod?: string
+    loginMethod?: string,
+    clientId?: string
 ): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -57,6 +58,7 @@ export async function createClientTokensForUser(
             ip,
             ua,
             deviceInfo: deviceInfo || ua,
+            clientId,
             loginMethod: loginMethod || undefined,
             createdAt: Date.now(),
             expiresAt: Date.now() + REFRESH_TTL_SEC * 1000,

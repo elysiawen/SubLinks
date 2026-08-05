@@ -28,6 +28,7 @@ async function refreshSession(updates: { nickname?: string; avatar?: string }) {
         ip: existingSession?.ip,
         ua: existingSession?.ua,
         deviceInfo: existingSession?.deviceInfo,
+        clientId: existingSession?.clientId,
         lastActive: existingSession?.lastActive,
     }, 7 * 24 * 60 * 60);
 }
@@ -341,6 +342,7 @@ export async function getUserSessionsList(search?: string) {
                 isp: s.isp,
                 ua: s.ua || 'unknown',
                 deviceInfo: s.deviceInfo || 'Web Browser',
+                clientId: s.clientId,
                 lastActive: s.lastActive || 0,
                 current: s.sessionId === currentSessionId,
                 loginMethod: s.loginMethod
@@ -353,6 +355,7 @@ export async function getUserSessionsList(search?: string) {
             isp: s.isp,
             ua: s.ua || 'unknown',
             deviceInfo: s.deviceInfo || 'Client App',
+            clientId: s.clientId,
             loginMethod: s.loginMethod,
             lastActive: s.lastActive || s.createdAt,
             current: false

@@ -14,7 +14,7 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { username, password, code, deviceInfo: customDeviceInfo } = body;
+        const { username, password, code, deviceInfo: customDeviceInfo, clientId } = body;
 
         // Validate input
         if (!username || !password) {
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
         const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
         const ua = request.headers.get('user-agent') || 'unknown';
 
-        const tokens = await createClientTokensForUser(user, ip, ua, customDeviceInfo, 'password');
+        const tokens = await createClientTokensForUser(user, ip, ua, customDeviceInfo, 'password', clientId);
 
         // Log successful login
         await db.createSystemLog({

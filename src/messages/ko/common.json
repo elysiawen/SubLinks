@@ -182,6 +182,7 @@
         "forceOffline": "강제 오프라인",
         "protectedSession": "보호된 현재 세션",
         "fullUA": "전체 User Agent",
+        "deviceId": "기기 ID",
         "securityTip": "보안 알림",
         "securityTipDesc": "시스템이 로그인 상태를 실시간으로 모니터링합니다. 목록에서 비인가 기기나 비정상적인 IP 위치를 발견하면 즉시 \"강제 오프라인\"을 클릭하고 비밀번호를 변경하세요.",
         "password": "비밀번호",

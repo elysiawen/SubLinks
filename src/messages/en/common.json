@@ -182,6 +182,7 @@
         "forceOffline": "Force Offline",
         "protectedSession": "Protected current session",
         "fullUA": "Full User Agent",
+        "deviceId": "Device ID",
         "securityTip": "Security Notice",
         "securityTipDesc": "The system monitors login status in real-time. If you find unauthorized devices or abnormal IP locations in the list, please click \"Force Offline\" immediately and change your password.",
         "password": "Password",

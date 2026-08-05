@@ -180,6 +180,12 @@ export default class MysqlDatabase implements IDatabase {
             PREPARE stmt FROM @query;
             EXECUTE stmt;
 
+            -- Ensure client_id column exists in sessions
+            SELECT count(*) INTO @exist_sess_cid FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'sessions' AND column_name = 'client_id';
+            SET @query = IF(@exist_sess_cid=0, 'ALTER TABLE sessions ADD COLUMN client_id VARCHAR(255)', 'SELECT "Column already exists"');
+            PREPARE stmt FROM @query;
+            EXECUTE stmt;
+
             -- Change token_version from INTEGER to VARCHAR for nanoid support
             ALTER TABLE users MODIFY COLUMN token_version VARCHAR(64) DEFAULT '';
             ALTER TABLE sessions MODIFY COLUMN token_version VARCHAR(64) DEFAULT '';
@@ -192,6 +198,7 @@ export default class MysqlDatabase implements IDatabase {
                 ip VARCHAR(45),
                 ua TEXT,
                 device_info VARCHAR(255),
+                client_id VARCHAR(255),
                 login_method VARCHAR(50),
                 created_at BIGINT NOT NULL,
                 expires_at BIGINT NOT NULL,
@@ -215,6 +222,12 @@ export default class MysqlDatabase implements IDatabase {
             -- Ensure login_method column exists in refresh_tokens
             SELECT count(*) INTO @exist_rt_lm FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'refresh_tokens' AND column_name = 'login_method';
             SET @query = IF(@exist_rt_lm=0, 'ALTER TABLE refresh_tokens ADD COLUMN login_method VARCHAR(50)', 'SELECT "Column already exists"');
+            PREPARE stmt FROM @query;
+            EXECUTE stmt;
+
+            -- Ensure client_id column exists in refresh_tokens
+            SELECT count(*) INTO @exist_rt_cid FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'refresh_tokens' AND column_name = 'client_id';
+            SET @query = IF(@exist_rt_cid=0, 'ALTER TABLE refresh_tokens ADD COLUMN client_id VARCHAR(255)', 'SELECT "Column already exists"');
             PREPARE stmt FROM @query;
             EXECUTE stmt;
 
@@ -634,17 +647,18 @@ export default class MysqlDatabase implements IDatabase {
         }
 
         await this.pool.query(
-            `INSERT INTO sessions (session_id, role, created_at, expires_at, user_id, token_version, nickname, avatar, ip, ip_location, isp, ua, device_info, last_active, login_method)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO sessions (session_id, role, created_at, expires_at, user_id, token_version, nickname, avatar, ip, ip_location, isp, ua, device_info, client_id, last_active, login_method)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                 role = VALUES(role),
                 expires_at = VALUES(expires_at),
                 token_version = VALUES(token_version),
                 nickname = VALUES(nickname),
                 avatar = VALUES(avatar),
+                client_id = VALUES(client_id),
                 last_active = VALUES(last_active),
                 login_method = VALUES(login_method)`,
-            [sessionId, data.role, Date.now(), expiresAt, data.userId, data.tokenVersion || '', data.nickname, data.avatar, data.ip, location, isp, data.ua, data.deviceInfo, data.lastActive || Date.now(), data.loginMethod]
+            [sessionId, data.role, Date.now(), expiresAt, data.userId, data.tokenVersion || '', data.nickname, data.avatar, data.ip, location, isp, data.ua, data.deviceInfo, data.clientId, data.lastActive || Date.now(), data.loginMethod]
         );
     }
 
@@ -703,6 +717,7 @@ export default class MysqlDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             lastActive: Number(row.last_active),
             loginMethod: row.login_method
         };
@@ -735,6 +750,7 @@ export default class MysqlDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             lastActive: Number(row.last_active),
             loginMethod: row.login_method
         }));
@@ -812,9 +828,9 @@ export default class MysqlDatabase implements IDatabase {
         }
 
         await this.pool.query(
-            `INSERT INTO refresh_tokens (id, user_id, token, ip, ip_location, isp, ua, device_info, login_method, created_at, expires_at, last_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [token.id, token.userId, token.token, token.ip, location, isp, token.ua, token.deviceInfo, token.loginMethod || null, token.createdAt, token.expiresAt, token.lastActive]
+            `INSERT INTO refresh_tokens (id, user_id, token, ip, ip_location, isp, ua, device_info, client_id, login_method, created_at, expires_at, last_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [token.id, token.userId, token.token, token.ip, location, isp, token.ua, token.deviceInfo, token.clientId, token.loginMethod || null, token.createdAt, token.expiresAt, token.lastActive]
         );
     }
 
@@ -855,6 +871,7 @@ export default class MysqlDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             loginMethod: row.login_method || undefined,
             createdAt: Number(row.created_at),
             expiresAt: Number(row.expires_at),
@@ -900,6 +917,7 @@ export default class MysqlDatabase implements IDatabase {
             isp: row.isp,
             ua: row.ua,
             deviceInfo: row.device_info,
+            clientId: row.client_id,
             loginMethod: row.login_method || undefined,
             createdAt: Number(row.created_at),
             expiresAt: Number(row.expires_at),
@@ -951,6 +969,7 @@ export default class MysqlDatabase implements IDatabase {
                 isp: row.isp,
                 ua: row.ua,
                 deviceInfo: row.device_info,
+                clientId: row.client_id,
                 loginMethod: row.login_method || undefined,
                 createdAt: Number(row.created_at),
                 expiresAt: Number(row.expires_at),

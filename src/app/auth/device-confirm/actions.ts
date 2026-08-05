@@ -49,6 +49,7 @@ export async function getDeviceCodeInfo(deviceCode: string) {
         return {
             success: true,
             clientDeviceInfo: data.clientDeviceInfo || null,
+            clientId: data.clientId || null,
             clientIp,
             clientUa: data.clientUa || null,
             browserIp,
@@ -94,7 +95,8 @@ export async function confirmDeviceAuthorization(deviceCode: string): Promise<{ 
         deviceData.clientIp || 'unknown',
         deviceData.clientUa || 'unknown',
         deviceData.clientDeviceInfo,
-        'device'
+        'device',
+        deviceData.clientId
     );
 
     await db.setCache(`device:${deviceCode}`, JSON.stringify({

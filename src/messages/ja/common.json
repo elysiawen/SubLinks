@@ -182,6 +182,7 @@
         "forceOffline": "強制オフライン",
         "protectedSession": "現在のセッションは保護されています",
         "fullUA": "完全なUser Agent",
+        "deviceId": "デバイスID",
         "securityTip": "セキュリティに関するお知らせ",
         "securityTipDesc": "システムはリアルタイムでログイン状態を監視しています。一覧に不正なデバイスや異常なIPの場所を発見した場合は、直ちに「強制オフライン」をクリックし、パスワードを変更してください。",
         "password": "パスワード",
