@@ -73,7 +73,10 @@
         "bucketNotFound": "Bucket not found",
         "invalidAccessKeyId": "Invalid Access Key ID",
         "invalidSecretKey": "Invalid Secret Access Key",
-        "authFailed": "Authentication failed"
+        "authFailed": "Authentication failed",
+        "sourceNotFound": "Upstream source not found",
+        "emptyContent": "Content is empty",
+        "parseNoData": "No valid nodes, groups or rules found in the content"
     },
     "config": {
         "unauthorized": "Unauthorized",

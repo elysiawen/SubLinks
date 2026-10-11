@@ -73,7 +73,10 @@
         "bucketNotFound": "存储桶不存在",
         "invalidAccessKeyId": "Access Key ID 无效",
         "invalidSecretKey": "Secret Access Key 无效",
-        "authFailed": "认证失败"
+        "authFailed": "认证失败",
+        "sourceNotFound": "上游源不存在",
+        "emptyContent": "内容为空",
+        "parseNoData": "未能从内容中解析出有效的节点、策略组或规则"
     },
     "config": {
         "unauthorized": "未授权",

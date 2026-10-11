@@ -73,7 +73,10 @@
         "bucketNotFound": "Bucketが見つかりません",
         "invalidAccessKeyId": "Access Key IDが無効です",
         "invalidSecretKey": "Secret Access Keyが無効です",
-        "authFailed": "認証に失敗しました"
+        "authFailed": "認証に失敗しました",
+        "sourceNotFound": "上流ソースが見つかりません",
+        "emptyContent": "内容が空です",
+        "parseNoData": "内容から有効なノード・グループ・ルールを解析できませんでした"
     },
     "config": {
         "unauthorized": "権限がありません",

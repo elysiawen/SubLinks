@@ -13,6 +13,7 @@ import RefreshApiModal from './RefreshApiModal';
 import { SubmitButton } from '@/components/SubmitButton';
 import StaticSourceWizard, { StaticSourceWizardContent } from './StaticSourceWizard';
 import StaticSourceEditor from './StaticSourceEditor';
+import UploadConfigPanel from './UploadConfigPanel';
 
 interface UpstreamSource {
     name: string;
@@ -42,6 +43,7 @@ const formatBytes = (bytes: number) => {
 
 export default function UpstreamSourcesClient({ sources: initialSources, currentApiKey }: { sources: UpstreamSource[], currentApiKey?: string }) {
     const t = useTranslations('admin.sources');
+    const tUpload = useTranslations('admin.sourceUpload');
     const locale = useLocale();
     const dateFnsLocale = locale === 'zh' ? zhCN : enUS;
     const router = useRouter();
@@ -59,6 +61,7 @@ export default function UpstreamSourcesClient({ sources: initialSources, current
     const [showRefreshModal, setShowRefreshModal] = useState(false);
     const [refreshTarget, setRefreshTarget] = useState<string | null>(null); // null = all, string = single source name
     const [refreshAndCache, setRefreshAndCache] = useState(false);
+    const [refreshMode, setRefreshMode] = useState<'auto' | 'manual'>('auto'); // refresh dialog tab: auto fetch vs manual upload
 
     // Stream Refresh Logic
     const handleStreamRefresh = async (sourceName?: string, shouldCache: boolean = false) => {
@@ -156,6 +159,7 @@ export default function UpstreamSourcesClient({ sources: initialSources, current
     const openRefreshModal = (sourceName?: string) => {
         setRefreshTarget(sourceName || null);
         setRefreshAndCache(false);
+        setRefreshMode('auto');
         setShowRefreshModal(true);
     };
 
@@ -401,6 +405,36 @@ export default function UpstreamSourcesClient({ sources: initialSources, current
             error(t('errorSetDefault'));
         }
     };
+
+    // Shared "cache subscriptions" toggle, used by the auto-refresh panel
+    const cacheToggle = (
+        <>
+            <label className="flex items-center gap-3 p-3 border border-border-strong rounded-lg cursor-pointer hover:bg-muted transition-colors">
+                <div className="relative">
+                    <input
+                        type="checkbox"
+                        checked={refreshAndCache}
+                        onChange={(e) => setRefreshAndCache(e.target.checked)}
+                        className="sr-only peer"
+                    />
+                    <div className="w-10 h-5 bg-border-strong rounded-full peer-checked:bg-accent-button transition-colors"></div>
+                    <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-card rounded-full shadow-sm peer-checked:translate-x-5 transition-transform"></div>
+                </div>
+                <div className="flex-1">
+                    <div className="font-medium text-text-primary text-sm">{t('cacheSubscriptions')}</div>
+                    <div className="text-xs text-text-tertiary">{t('cacheSubscriptionsDesc')}</div>
+                </div>
+            </label>
+
+            {refreshAndCache && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <p className="text-xs text-yellow-800">
+                        ⚠️ {t('cacheWarning')}
+                    </p>
+                </div>
+            )}
+        </>
+    );
 
     return (
         <div className="space-y-6">
@@ -751,60 +785,103 @@ export default function UpstreamSourcesClient({ sources: initialSources, current
                 }}
             />
 
-            {/* Refresh Confirmation Modal */}
+            {/* Refresh Modal */}
             <Modal
                 isOpen={showRefreshModal}
                 onClose={() => setShowRefreshModal(false)}
                 title={refreshTarget ? t('refreshSource', { name: refreshTarget }) : t('refreshAll')}
+                maxWidth={refreshTarget && refreshMode === 'manual' ? 'max-w-2xl' : 'max-w-lg'}
             >
                 <div className="space-y-4">
-                    <p className="text-sm text-text-secondary">
-                        {refreshTarget
-                            ? t('refreshConfirm', { name: refreshTarget })
-                            : t('refreshAllConfirm')
-                        }
-                    </p>
+                    {refreshTarget ? (
+                        <>
+                            {/* Mode switcher: auto fetch vs manual upload */}
+                            <div className="flex justify-center">
+                                <div className="relative flex p-1 bg-muted rounded-xl w-full max-w-sm">
+                                    <div
+                                        className="absolute bg-card rounded-lg shadow-sm transition-all duration-300 ease-out"
+                                        style={{
+                                            left: refreshMode === 'auto' ? '4px' : '50%',
+                                            width: 'calc(50% - 4px)',
+                                            height: 'calc(100% - 8px)',
+                                            top: '4px',
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setRefreshMode('auto')}
+                                        className={`relative flex-1 py-1.5 text-sm font-semibold transition-colors duration-200 ${refreshMode === 'auto' ? 'text-accent-foreground' : 'text-text-tertiary hover:text-text-secondary'}`}
+                                    >
+                                        🔄 {tUpload('tabAuto')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRefreshMode('manual')}
+                                        className={`relative flex-1 py-1.5 text-sm font-semibold transition-colors duration-200 ${refreshMode === 'manual' ? 'text-accent-foreground' : 'text-text-tertiary hover:text-text-secondary'}`}
+                                    >
+                                        📤 {tUpload('optionLabel')}
+                                    </button>
+                                </div>
+                            </div>
 
-                    <label className="flex items-center gap-3 p-3 border border-border-strong rounded-lg cursor-pointer hover:bg-muted transition-colors">
-                        <div className="relative">
-                            <input
-                                type="checkbox"
-                                checked={refreshAndCache}
-                                onChange={(e) => setRefreshAndCache(e.target.checked)}
-                                className="sr-only peer"
-                            />
-                            <div className="w-10 h-5 bg-border-strong rounded-full peer-checked:bg-accent-button transition-colors"></div>
-                            <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-card rounded-full shadow-sm peer-checked:translate-x-5 transition-transform"></div>
-                        </div>
-                        <div className="flex-1">
-                            <div className="font-medium text-text-primary text-sm">{t('cacheSubscriptions')}</div>
-                            <div className="text-xs text-text-tertiary">{t('cacheSubscriptionsDesc')}</div>
-                        </div>
-                    </label>
+                            {refreshMode === 'auto' ? (
+                                <>
+                                    <p className="text-sm text-text-secondary">
+                                        {t('refreshConfirm', { name: refreshTarget })}
+                                    </p>
 
-                    {refreshAndCache && (
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                            <p className="text-xs text-yellow-800">
-                                ⚠️ {t('cacheWarning')}
-                            </p>
-                        </div>
+                                    {cacheToggle}
+
+                                    <div className="flex gap-2 pt-2">
+                                        <button
+                                            onClick={handleRefreshConfirm}
+                                            disabled={loadingAction}
+                                            className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors font-medium"
+                                        >
+                                            {refreshAndCache ? t('refreshAndCache') : t('startRefresh')}
+                                        </button>
+                                        <button
+                                            onClick={() => setShowRefreshModal(false)}
+                                            className="px-4 py-2 border border-border-input text-text-secondary rounded-lg hover:bg-muted transition-colors font-medium"
+                                        >
+                                            {t('cancelAdd')}
+                                        </button>
+                                    </div>
+                                </>
+                            ) : (
+                                <UploadConfigPanel
+                                    sourceName={refreshTarget}
+                                    onSuccess={() => {
+                                        setShowRefreshModal(false);
+                                        router.refresh();
+                                    }}
+                                    onCancel={() => setShowRefreshModal(false)}
+                                />
+                            )}
+                        </>
+                    ) : (
+                        <>
+                            <p className="text-sm text-text-secondary">{t('refreshAllConfirm')}</p>
+
+                            {cacheToggle}
+
+                            <div className="flex gap-2 pt-2">
+                                <button
+                                    onClick={handleRefreshConfirm}
+                                    disabled={loadingAction}
+                                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors font-medium"
+                                >
+                                    {refreshAndCache ? t('refreshAndCache') : t('startRefresh')}
+                                </button>
+                                <button
+                                    onClick={() => setShowRefreshModal(false)}
+                                    className="px-4 py-2 border border-border-input text-text-secondary rounded-lg hover:bg-muted transition-colors font-medium"
+                                >
+                                    {t('cancelAdd')}
+                                </button>
+                            </div>
+                        </>
                     )}
-
-                    <div className="flex gap-2 pt-2">
-                        <button
-                            onClick={handleRefreshConfirm}
-                            disabled={loadingAction}
-                            className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors font-medium"
-                        >
-                            {refreshAndCache ? t('refreshAndCache') : t('startRefresh')}
-                        </button>
-                        <button
-                            onClick={() => setShowRefreshModal(false)}
-                            className="px-4 py-2 border border-border-input text-text-secondary rounded-lg hover:bg-muted transition-colors font-medium"
-                        >
-                            {t('cancelAdd')}
-                        </button>
-                    </div>
                 </div>
             </Modal>
 
@@ -818,6 +895,7 @@ export default function UpstreamSourcesClient({ sources: initialSources, current
                     onUpdate={() => router.refresh()}
                 />
             )}
+
         </div>
     );
 }

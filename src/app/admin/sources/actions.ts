@@ -462,6 +462,22 @@ export async function previewParseContent(content: string) {
 }
 
 /**
+ * Lightweight variant of previewParseContent that only returns counts.
+ * Used by the manual config upload dialog to avoid shipping every parsed
+ * node config to the browser just to show a summary.
+ */
+export async function previewParseStats(content: string) {
+    await requireAdmin();
+    const { parseContentPreview } = await import('@/lib/upstream-parser');
+    const preview = parseContentPreview(content || '');
+    return {
+        proxies: preview.proxies.length,
+        groups: preview.groups.length,
+        rules: preview.rules.length,
+    };
+}
+
+/**
  * Get all data (nodes, proxy groups, rules) for a static source.
  */
 export async function getStaticSourceData(sourceName: string) {
@@ -942,4 +958,86 @@ export async function importStaticSourceData(
     revalidatePath('/admin/rules');
 
     return { success: true };
+}
+
+// ===== Manual Config Upload (for sources whose URL refresh fails) =====
+
+/**
+ * Manually update an upstream source's data by uploading a config file.
+ *
+ * Useful when the automatic URL refresh fails, e.g. the upstream provider blocks
+ * the server's IP. The provided content (Clash YAML, share links, base64
+ * subscription list, ...) is parsed and stored under this source, bypassing the
+ * network fetch entirely.
+ *
+ * The source URL / cache settings are left untouched, so automatic refresh keeps
+ * working and will simply overwrite this data once it succeeds again.
+ */
+export async function uploadUpstreamSourceConfig(
+    sourceName: string,
+    content: string,
+    mode: 'replace' | 'append' = 'replace'
+): Promise<
+    | { error: string }
+    | { success: true; stats: { proxies: number; groups: number; rules: number } }
+> {
+    await requireAdmin();
+
+    const source = await db.getUpstreamSource(sourceName);
+    if (!source) {
+        return { error: 'sourceNotFound' };
+    }
+
+    const raw = (content || '').trim();
+    if (!raw) {
+        return { error: 'emptyContent' };
+    }
+
+    const { parseContentPreview, parseAndStoreUpstream } = await import('@/lib/upstream-parser');
+
+    // Parse in memory first: a broken file must never wipe existing data
+    const preview = parseContentPreview(raw);
+    const stats = {
+        proxies: preview.proxies.length,
+        groups: preview.groups.length,
+        rules: preview.rules.length,
+    };
+
+    if (stats.proxies === 0 && stats.groups === 0 && stats.rules === 0) {
+        return { error: 'parseNoData' };
+    }
+
+    if (mode === 'replace') {
+        await Promise.all([
+            db.clearProxies(sourceName),
+            db.clearProxyGroups(sourceName),
+            db.clearRules(sourceName),
+        ]);
+    }
+
+    await parseAndStoreUpstream(raw, sourceName);
+
+    // Mark the source healthy again with a fresh timestamp
+    await db.updateUpstreamSource(sourceName, {
+        lastUpdated: Date.now(),
+        status: 'success',
+        error: undefined,
+    });
+
+    await clearSubscriptionCachesForSource(sourceName);
+
+    await db.createSystemLog({
+        category: 'update',
+        message: `Upstream source manually updated from uploaded config: ${sourceName}`,
+        status: 'success',
+        details: { trigger: 'manual-upload', mode, ...stats },
+        timestamp: Date.now(),
+    });
+
+    revalidatePath('/admin/sources');
+    revalidatePath('/admin/proxies');
+    revalidatePath('/admin/groups');
+    revalidatePath('/admin/rules');
+
+    return { success: true, stats };
 }
