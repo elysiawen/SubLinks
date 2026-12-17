@@ -1,7 +1,83 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+
+const SUBLINKS_RELEASE_PROXY = 'https://scd.135150.xyz';
+
+type SubLinksRelease = {
+    tag_name: string;
+    assets: { name: string }[];
+};
+
+let latestReleasePromise: Promise<SubLinksRelease | null> | null = null;
+
+function fetchLatestSubLinksRelease(): Promise<SubLinksRelease | null> {
+    if (!latestReleasePromise) {
+        latestReleasePromise = fetch(`${SUBLINKS_RELEASE_PROXY}/latest`)
+            .then(async (res) => {
+                if (!res.ok) {
+                    latestReleasePromise = null;
+                    return null;
+                }
+                const data = await res.json();
+                if (!data?.tag_name || !Array.isArray(data.assets)) {
+                    latestReleasePromise = null;
+                    return null;
+                }
+                return data as SubLinksRelease;
+            })
+            .catch(() => {
+                latestReleasePromise = null;
+                return null;
+            });
+    }
+    return latestReleasePromise;
+}
+
+function LatestSubLinksDownloadLink({
+    assetSuffix,
+    className,
+    children,
+}: {
+    assetSuffix: string;
+    className: string;
+    children: ReactNode;
+}) {
+    const [href, setHref] = useState<string | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        fetchLatestSubLinksRelease().then((release) => {
+            if (!active || !release?.tag_name) return;
+            const asset = release.assets?.find((item) =>
+                item.name.endsWith(assetSuffix),
+            );
+            if (!asset) return;
+            setHref(
+                `${SUBLINKS_RELEASE_PROXY}/download/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(asset.name)}`,
+            );
+        });
+        return () => {
+            active = false;
+        };
+    }, [assetSuffix]);
+
+    return (
+        <a
+            href={href ?? '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-disabled={!href}
+            onClick={(event) => {
+                if (!href) event.preventDefault();
+            }}
+            className={className + (!href ? ' opacity-60 pointer-events-none' : '')}
+        >
+            {children}
+        </a>
+    );
+}
 
 export default function TutorialClient() {
     const t = useTranslations('dashboard');
@@ -802,16 +878,14 @@ function ClientDownloads() {
                                 <div className="bg-card rounded-xl p-4 border border-blue-200">
                                     <p className="text-sm font-semibold text-text-primary mb-2">SubLinks Client (官方客户端)</p>
                                     <p className="text-xs text-text-secondary mb-3">专为 SubLinks 开发的 Windows 桌面客户端，支持自动刷新和设备管理</p>
-                                    <a
-                                        href="https://vermanager-api.135150.xyz/api/download/latest?app=sublinks-client-desktop&platform=windows&arch=x64&buildType=release&redirect=true"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <LatestSubLinksDownloadLink
+                                        assetSuffix="-windows-amd64-setup.exe"
                                         className="inline-flex items-center gap-2 px-3 py-2 bg-accent-button text-white rounded-lg hover:bg-accent-button-hover transition-colors text-xs font-medium no-underline"
                                     >
                                         <span>💻</span>
                                         <span className="hidden sm:inline">下载 Windows 官方版 (x64)</span>
                                         <span className="sm:hidden">下载</span>
-                                    </a>
+                                    </LatestSubLinksDownloadLink>
                                 </div>
 
                                 {/* Clash Verge */}
@@ -947,16 +1021,14 @@ function ClientDownloads() {
                                 <div className="bg-card rounded-xl p-4 border border-green-200">
                                     <p className="text-sm font-semibold text-text-primary mb-2">SubLinks Android (官方客户端)</p>
                                     <p className="text-xs text-text-secondary mb-3">专为 SubLinks 开发的原生安卓客户端，支持自动刷新和设备管理</p>
-                                    <a
-                                        href="https://vermanager-api.135150.xyz/api/download/latest?app=sublinks-client-android&platform=android&arch=arm64&buildType=release&redirect=true"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <LatestSubLinksDownloadLink
+                                        assetSuffix="-android-arm64.apk"
                                         className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-xs font-medium no-underline"
                                     >
                                         <span>📱</span>
                                         <span className="hidden sm:inline">下载安卓官方版 (arm64-v8a)</span>
                                         <span className="sm:hidden">下载</span>
-                                    </a>
+                                    </LatestSubLinksDownloadLink>
                                 </div>
 
                                 {/* Clash Meta for Android */}
